@@ -85,7 +85,7 @@ export function ClubGame() {
         {!r.reveal ? (
           <div className="club-play">
             <p className="prompt">{t('club.find', { n: r.maxPicks })}</p>
-            <div className="pick-slots">
+            <div className="pick-slots" data-synced-picks={r.myPicks.length}>
               {Array.from({ length: r.maxPicks }, (_, i) => {
                 const id = picks[i];
                 const club = id ? cat.club(id) : undefined;

@@ -173,15 +173,17 @@ await test('He is Him: turn-based tiles, wrong guesses, reveal', async () => {
   await joinByLink(b, code, 'Bee');
   await readyAll([a, b]);
   for (let round = 1; round <= 3; round++) {
-    await a.waitForSelector('[data-testid=him-board]', { timeout: 20_000 });
+    for (const p of [a, b]) await p.waitForSelector('[data-testid=him-board]', { timeout: 20_000 });
     // Open four tiles, alternating turns.
     for (let k = 0; k < 4; k++) {
+      // Make sure both browsers show the same server state before comparing them.
+      const before = await a.locator('.tile.open').count();
+      await b.waitForFunction((n) => document.querySelectorAll('.tile.open').length === n, before);
       const mover = (await a.locator('.turn-banner.mine').count()) ? a : b;
       const other = mover === a ? b : a;
       assert((await other.locator('.tile:not(.open):not([disabled])').count()) === 0, 'only the turn holder can open tiles');
-      const before = await a.locator('.tile.open').count();
       await mover.locator('.tile:not(.open)').first().click();
-      await a.waitForFunction((n) => document.querySelectorAll('.tile.open').length > n, before);
+      for (const p of [a, b]) await p.waitForFunction((n) => document.querySelectorAll('.tile.open').length > n, before);
     }
     // Both guess a (most likely) wrong player.
     for (const [p, q] of [
@@ -215,6 +217,8 @@ await test('Refresh mid-round keeps your seat; leaving ends the round for the ot
   const target = await a.textContent('[data-testid=club-target]');
   await a.fill('[data-testid=club-search]', 'arsenal');
   await a.keyboard.press('Enter');
+  // Wait until the server has echoed the pick back before refreshing.
+  await a.waitForSelector('[data-synced-picks="1"]');
   await a.reload();
   await a.waitForSelector('[data-testid=club-target]');
   assert((await a.textContent('[data-testid=club-target]')) === target, 'same round after reload');
